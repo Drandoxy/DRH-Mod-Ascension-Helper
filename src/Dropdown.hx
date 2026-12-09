@@ -30,7 +30,7 @@ class Dropdown {
 		this.bounds = bounds;
 		this.options = options;
 		this.chosen = chosen;
-		trigger = ui.button(parent, options[0] + " V", bounds, function() {
+		trigger = ui.button(parent, options[0], bounds, function() {
 			if (popup == null)
 				open();
 			else
@@ -41,7 +41,7 @@ class Dropdown {
 	public function setOptions(values:Array<String>, selected:Int):Void {
 		options = values;
 		index = selected;
-		NativeUI.caption(trigger, options[index] + " V");
+		NativeUI.caption(trigger, options[index]);
 	}
 
 	public function open():Void {
@@ -77,7 +77,7 @@ class Dropdown {
 			var option = i;
 			buttons.push(ui.button(content, options[option], new Rectangle(0, row * i + 1, bounds.width, bounds.height), function() {
 				index = option;
-				NativeUI.caption(trigger, options[index] + " V");
+				NativeUI.caption(trigger, options[index]);
 				close();
 				chosen(index);
 			}, false));

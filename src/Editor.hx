@@ -93,6 +93,11 @@ class Editor {
 
 	public var editing(default, null) = false;
 
+	/** Inventory Merchant's id, and the marker its sell window adds to the inventory grid while open. */
+	static inline var MERCHANT_MOD = "inventory_merchant";
+
+	static inline var MERCHANT_OPEN = "inventoryMerchantOpen";
+
 	public function new(ctx:Context, native:Native, getStore:Void->Store, notify:(String, Bool) -> Void, changed:Void->Void) {
 		this.ctx = ctx;
 		this.native = native;
@@ -127,9 +132,11 @@ class Editor {
 		if (entry == null)
 			return;
 		var loot = Reflect.field(inv, "mCurrentTab") == GMInventoryBase.WEAPON_CATEGORY;
-		entry.visible = !editing && loot;
+		// Inventory Merchant draws the storage cards when it runs, and its sell window hides this button.
+		var merchantOpen = NativeUI.child(grid, MERCHANT_OPEN) != null;
+		entry.visible = !editing && loot && !merchantOpen;
 		if (!editing) {
-			storageOverlays.update(loot);
+			storageOverlays.update(loot && !ctx.isActive(MERCHANT_MOD));
 			return;
 		}
 		if (!loot) {
@@ -238,7 +245,17 @@ class Editor {
 		bounds.y += 1.5;
 		bounds.height = Math.max(10, bounds.height - 3);
 		var right = NativeUI.child(grid, "slot_4").getBounds(grid);
-		var available = Math.max(80, right.x + right.width - bounds.x - bounds.width - 12);
+		var rightEdge = right.x + right.width;
+		// Card extras (level badges, modifier tiles, tooltips) can stretch the slot's bounds: the native pagination
+		// is centered under the slot row, so mirror the first slot's left edge around it.
+		var first = NativeUI.child(grid, "slot_0");
+		var pages = NativeUI.child(grid, "pagination");
+		if (first != null && pages != null) {
+			var p = pages.getBounds(grid);
+			rightEdge = Math.min(rightEdge, 2 * (p.x + p.width / 2) - first.getBounds(grid).x);
+		}
+		// Never wider than its usual share of the ADD STORAGE button, whatever else is drawn in the grid.
+		var available = Math.max(80, Math.min(bounds.width * 0.61, rightEdge - bounds.x - bounds.width - 12));
 		entry = ui.button(grid, "ASCENSION", new Rectangle(bounds.x + bounds.width + 12, bounds.y, available, bounds.height), open);
 		storageButton = cast Reflect.field(inv, "mAddStorageButton");
 		if (storageButton != null) {
@@ -251,6 +268,8 @@ class Editor {
 
 	function open():Void {
 		if (editing || inv == null || getStore() == null)
+			return;
+		if (NativeUI.child(grid, MERCHANT_OPEN) != null)
 			return;
 		var a = picker.currentlySelectedAvatarInfo;
 		if (a == null) {

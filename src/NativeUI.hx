@@ -296,7 +296,7 @@ class NativeUI {
 		return art;
 	}
 
-	public function powerIcon(parent:DisplayObjectContainer, rect:Rectangle, value:String = ""):Void {
+	public function powerIcon(parent:DisplayObjectContainer, rect:Rectangle, value:String):Void {
 		var box = new Sprite();
 		parent.addChild(box);
 		box.x = rect.x;

@@ -24,6 +24,10 @@ class ModifierIcon {
 	var loader:AssetLoadingComponent;
 	var holder:MovieClip;
 	var tooltip:UIModifierTooltip;
+	var facade:DBFacade;
+	var tipAsset:SwfAsset;
+	var tipTitle:String;
+	var tipText:String;
 	var disposed = false;
 	var level:Int = 0;
 
@@ -65,9 +69,12 @@ class ModifierIcon {
 				holder.addChild(levelBadge(level));
 			if (!popup)
 				return;
-			tooltip = new UIModifierTooltip(facade, holder, asset, GameMasterLocale.getGameMasterSubString(prefix + "_NAME", key),
-				GameMasterLocale.getGameMasterSubString(prefix + "_DESCRIPTION", key));
-			tooltip.hide();
+			// The tooltip is built on hover and removed on mouse-out: a hidden one would stay inside the native
+			// slot and stretch its bounds, which other mods measure.
+			this.facade = facade;
+			tipAsset = asset;
+			tipTitle = GameMasterLocale.getGameMasterSubString(prefix + "_NAME", key);
+			tipText = GameMasterLocale.getGameMasterSubString(prefix + "_DESCRIPTION", key);
 			holder.addEventListener(MouseEvent.MOUSE_OVER, over);
 			holder.addEventListener(MouseEvent.MOUSE_OUT, out);
 		});
@@ -131,13 +138,17 @@ class ModifierIcon {
 	}
 
 	function over(_:MouseEvent):Void {
-		if (tooltip != null)
-			tooltip.show();
+		if (disposed || tipAsset == null)
+			return;
+		if (tooltip == null)
+			tooltip = new UIModifierTooltip(facade, holder, tipAsset, tipTitle, tipText);
+		tooltip.show();
 	}
 
 	function out(_:MouseEvent):Void {
 		if (tooltip != null)
-			tooltip.hide();
+			tooltip.destroy();
+		tooltip = null;
 	}
 
 	public function destroy():Void {
