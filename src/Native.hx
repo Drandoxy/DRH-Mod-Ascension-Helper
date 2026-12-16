@@ -136,6 +136,10 @@ class Native {
 						w.cooldown *= valid(m.COOLDOWN_REDUC, 1);
 					case "CHARGE_REDUC":
 						w.charge *= valid(m.CHARGE_REDUC, 1);
+					case "CHARGE_DAMAGE":
+						// 15% more per level, on charged attacks only: counted at half.
+						if (w.charged)
+							w.damage *= 1 + 0.075 * n;
 					case "SCALING":
 						if (w.charged)
 							w.extraProjectiles += cast m.MAX_PROJECTILES;
@@ -155,6 +159,8 @@ class Native {
 					case "SPAWN_FOOD_ON_HIT", "DEATH_FOOD":
 						w.utility += n * 0.25;
 					default:
+						// A modifier added by a later game update still counts a little.
+						w.utility += n;
 				}
 			}
 			if (it.legendaryModifier == 7 || it.legendaryModifier == 8)
