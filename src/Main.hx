@@ -36,6 +36,9 @@ class Main extends mods.api.Mod {
 	var epoch = 0;
 	var needsReconcile = true;
 	var faultShown = false;
+	/** After an error equipping waits this long and tries again: 30 s, then twice as long each time, 5 min at most. */
+	var faultWait = 30.0;
+	var faultUntil = 0.0;
 	var blockedNotice = "";
 	var auditAt = 0.0;
 	var nextHygiene = 0.0;
@@ -161,6 +164,8 @@ class Main extends mods.api.Mod {
 				gate = new Gate();
 				levelTrigger = new LevelTrigger();
 				faultShown = false;
+				faultWait = 30;
+				faultUntil = 0;
 				needsReconcile = true;
 				accountId = id;
 				store = Plan.validId(id) ? new Store(ctx.data, id) : null;
@@ -196,14 +201,19 @@ class Main extends mods.api.Mod {
 		} catch (error:Dynamic) {
 			if (!faultShown) {
 				faultShown = true;
-				notify("Ascension Helper paused: " + Std.string(error), false);
-				ctx.log("Paused after an adapter or save error: " + Std.string(error));
+				notify("Ascension Helper had a problem and will try again: " + Std.string(error), false);
+			}
+			if (now >= faultUntil) {
+				ctx.log("Equipping waits " + Std.int(faultWait) + " s after an error: " + Std.string(error));
+				faultUntil = now + faultWait;
+				faultWait = Math.min(300, faultWait * 2);
+				needsReconcile = true;
 			}
 		}
 	}
 
 	function reconcile(now:Float):Void {
-		if (faultShown)
+		if (now < faultUntil)
 			return;
 		if (gate.pending != null) {
 			if (gate.timeout(now) && !uncertain) {
